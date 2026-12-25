@@ -119,52 +119,93 @@ class MediaCalculationTest {
             )
         )
         assertEquals(5_500_000, custom)
+
+        // Permet de descendre à 1,0 Mbps pour tester un éventuel passthrough WhatsApp (< 3 Mo)
+        val passthroughTest = MediaGeometry.computeAdaptiveVideoBitrateBps(
+            preset = VideoPreset.CUSTOM,
+            targetWidth = 720,
+            targetHeight = 1280,
+            sourceFps = 30f,
+            customConfig = CustomVideoConfig(
+                resolution = CustomVideoResolution.P720,
+                bitrateMbps = 1.0f,
+                fps = 30,
+                audioMode = AudioMode.KEEP
+            )
+        )
+        assertEquals(1_000_000, passthroughTest)
     }
 
     @Test
-    fun `status anti-throttle preset caps bitrate tightly between 2_8 and 3_8 Mbps`() {
+    fun `master status HD keeps clean VBR bitrate and migrates legacy key`() {
         val vertical1080 = MediaGeometry.computeAdaptiveVideoBitrateBps(
-            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+            preset = VideoPreset.STATUS_MASTER_HD,
             targetWidth = 1080,
             targetHeight = 1920,
             sourceFps = 30f,
             customConfig = CustomVideoConfig()
         )
-        assertEquals(3_800_000, vertical1080)
+        assertEquals(6_000_000, vertical1080)
 
-        // Même en 60 fps source, aucun boost au-delà de 3,8 Mbps
         val highFps1080 = MediaGeometry.computeAdaptiveVideoBitrateBps(
-            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+            preset = VideoPreset.STATUS_MASTER_HD,
             targetWidth = 1080,
             targetHeight = 1920,
             sourceFps = 60f,
             customConfig = CustomVideoConfig()
         )
-        assertEquals(3_800_000, highFps1080)
+        assertTrue(highFps1080 in 6_000_000..7_000_000)
 
-        // Vidéo 1080x1440 -> ~3,47 Mbps (divise le débit par ~2 par rapport aux 7,3 Mbps observés)
-        val fourByThree = MediaGeometry.computeAdaptiveVideoBitrateBps(
-            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+        val croppedScene = MediaGeometry.computeAdaptiveVideoBitrateBps(
+            preset = VideoPreset.STATUS_MASTER_HD,
             targetWidth = 1080,
-            targetHeight = 1440,
+            targetHeight = 720,
             sourceFps = 30f,
             customConfig = CustomVideoConfig()
         )
-        assertEquals(3_467_500, fourByThree)
-        assertTrue(fourByThree in 2_800_000..3_800_000)
+        assertTrue(croppedScene in 4_500_000..5_500_000)
 
-        val hd720 = MediaGeometry.computeAdaptiveVideoBitrateBps(
-            preset = VideoPreset.STATUS_ANTI_THROTTLE,
-            targetWidth = 720,
-            targetHeight = 1280,
-            sourceFps = 30f,
-            customConfig = CustomVideoConfig()
-        )
-        assertTrue(hd720 in 2_800_000..3_200_000)
-
-        assertEquals(VideoPreset.STATUS_ANTI_THROTTLE, VideoPreset.fromKey("status_anti_throttle"))
-        assertEquals(VideoPreset.STATUS_ANTI_THROTTLE, VideoPreset.fromKey(null))
+        // Rétrocompatibilité avec la clé v1.0.2
+        assertEquals(VideoPreset.STATUS_MASTER_HD, VideoPreset.fromKey("status_anti_throttle"))
+        assertEquals(VideoPreset.STATUS_MASTER_HD, VideoPreset.fromKey("status_master_hd"))
+        assertEquals(VideoPreset.STATUS_MASTER_HD, VideoPreset.fromKey(null))
         assertEquals(VideoPreset.FULL_HD_PRO, VideoPreset.fromKey("full_hd_pro"))
+    }
+
+    @Test
+    fun `letterbox detector crops symmetric black bars without touching dark full scenes`() {
+        val width = 108
+        val height = 144
+
+        // Scène type conférence : 25 % de bandes noires en haut et 25 % en bas
+        val rowMeanBars = DoubleArray(height) { y -> if (y in 36..107) 95.0 else 4.0 }
+        val rowHighBars = IntArray(height) { y -> if (y in 36..107) 180 else 10 }
+        val colMeanFull = DoubleArray(width) { 80.0 }
+        val colHighFull = IntArray(width) { 170 }
+
+        val cropped = com.obstudio.app.media.LetterboxDetector.detectContentBounds(
+            rowMean = rowMeanBars,
+            rowHighPercentile = rowHighBars,
+            colMean = colMeanFull,
+            colHighPercentile = colHighFull
+        )
+        assertTrue(cropped.hasMeaningfulCrop)
+        assertTrue(cropped.heightFraction in 0.45f..0.55f)
+        assertEquals(1.0f, cropped.widthFraction, 0.001f)
+
+        // Scène de nuit très sombre : ne doit PAS être recadrée abusivement
+        val darkRowMean = DoubleArray(height) { 6.0 }
+        val darkRowHigh = IntArray(height) { 12 }
+        val darkColMean = DoubleArray(width) { 6.0 }
+        val darkColHigh = IntArray(width) { 12 }
+
+        val uncropped = com.obstudio.app.media.LetterboxDetector.detectContentBounds(
+            rowMean = darkRowMean,
+            rowHighPercentile = darkRowHigh,
+            colMean = darkColMean,
+            colHighPercentile = darkColHigh
+        )
+        assertTrue(!uncropped.hasMeaningfulCrop)
     }
 
     @Test

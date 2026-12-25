@@ -14,14 +14,16 @@ enum class MediaType {
 }
 
 enum class VideoPreset(val storageKey: String) {
-    STATUS_ANTI_THROTTLE("status_anti_throttle"),
+    STATUS_MASTER_HD("status_master_hd"),
     FULL_HD_PRO("full_hd_pro"),
     HD_BALANCED("hd_balanced"),
     CUSTOM("custom");
 
     companion object {
-        fun fromKey(key: String?): VideoPreset =
-            entries.firstOrNull { it.storageKey == key } ?: STATUS_ANTI_THROTTLE
+        fun fromKey(key: String?): VideoPreset = when (key) {
+            "status_anti_throttle" -> STATUS_MASTER_HD
+            else -> entries.firstOrNull { it.storageKey == key } ?: STATUS_MASTER_HD
+        }
     }
 }
 
@@ -151,7 +153,9 @@ data class VideoOptimizationRequest(
     val preset: VideoPreset,
     val customConfig: CustomVideoConfig,
     val cropTo9By16: Boolean,
-    val splitMode: AutoSplitMode
+    val splitMode: AutoSplitMode,
+    val autoCropBlackBars: Boolean = true,
+    val enableClarityFilter: Boolean = true
 )
 
 data class ImageOptimizationRequest(
@@ -192,7 +196,9 @@ data class OptimizationResult(
     val source: MediaSourceInfo,
     val outputs: List<OptimizedOutputFile>,
     val usedFallback: Boolean,
-    val presetLabel: String
+    val presetLabel: String,
+    val removedBlackBars: Boolean = false,
+    val appliedClarityFilter: Boolean = false
 ) {
     val totalOutputSizeBytes: Long
         get() = outputs.sumOf { it.sizeBytes }
@@ -245,11 +251,11 @@ object MediaGeometry {
 
     /**
      * Calcule un débit vidéo cible en bits/s adapté au preset et à la surface en pixels.
-     * - Statut Anti-Bridage : 2,8 à 3,8 Mbps strictement plafonnés (3,8 Mbps sur 1080×1920,
-     *   ~3,5 Mbps sur 1080×1440) pour minimiser la recompression des Statuts WhatsApp.
+     * - Master Statut HD : master VBR propre (4,5 à 7,0 Mbps, 6,0 Mbps cible sur 1080×1920)
+     *   afin d'éviter la double compression avant l'encodage final des Statuts WhatsApp (~3,1 Mo).
      * - Full HD Pro : 4 à 8 Mbps adaptés au contenu (6 Mbps cible sur 1080×1920).
      * - HD Équilibré : 3,5 Mbps.
-     * - Personnalisé : 3 à 8 Mbps choisis par l'utilisateur.
+     * - Personnalisé : 1 à 8 Mbps choisis par l'utilisateur (permet de tester < 3 Mo).
      */
     fun computeAdaptiveVideoBitrateBps(
         preset: VideoPreset,
@@ -259,13 +265,13 @@ object MediaGeometry {
         customConfig: CustomVideoConfig
     ): Int {
         return when (preset) {
-            VideoPreset.STATUS_ANTI_THROTTLE -> {
+            VideoPreset.STATUS_MASTER_HD -> {
                 val referencePixels = 1080.0 * 1920.0
                 val actualPixels = (targetWidth.toLong() * targetHeight.toLong()).toDouble()
-                val areaRatio = (actualPixels / referencePixels).coerceIn(0.45, 1.0)
-                // Pas de boost 60 fps : rester strictement sous le seuil de bridage des Statuts
-                val rawBps = (3_800_000.0 * (0.65 + 0.35 * areaRatio)).roundToInt()
-                rawBps.coerceIn(2_800_000, 3_800_000)
+                val areaRatio = (actualPixels / referencePixels).coerceIn(0.40, 1.0)
+                val motionFactor = if ((sourceFps ?: 30f) >= 50f) 1.1 else 1.0
+                val rawBps = (6_000_000.0 * (0.65 + 0.35 * areaRatio) * motionFactor).roundToInt()
+                rawBps.coerceIn(4_500_000, 7_000_000)
             }
             VideoPreset.FULL_HD_PRO -> {
                 val referencePixels = 1080.0 * 1920.0
@@ -278,7 +284,7 @@ object MediaGeometry {
             }
             VideoPreset.HD_BALANCED -> 3_500_000
             VideoPreset.CUSTOM -> {
-                val clampedMbps = customConfig.bitrateMbps.coerceIn(3.0f, 8.0f)
+                val clampedMbps = customConfig.bitrateMbps.coerceIn(1.0f, 8.0f)
                 (clampedMbps * 1_000_000f).roundToInt()
             }
         }

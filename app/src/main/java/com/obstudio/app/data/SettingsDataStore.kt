@@ -3,6 +3,7 @@ package com.obstudio.app.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -24,10 +25,12 @@ private val Context.obStudioDataStore: DataStore<Preferences> by preferencesData
 )
 
 data class UserSettings(
-    val defaultVideoPreset: VideoPreset = VideoPreset.STATUS_ANTI_THROTTLE,
+    val defaultVideoPreset: VideoPreset = VideoPreset.STATUS_MASTER_HD,
     val defaultImagePreset: ImagePreset = ImagePreset.STANDARD_STATUS,
     val preferredWhatsAppTarget: WhatsAppTarget = WhatsAppTarget.AUTO,
-    val customVideoConfig: CustomVideoConfig = CustomVideoConfig()
+    val customVideoConfig: CustomVideoConfig = CustomVideoConfig(),
+    val autoCropBlackBars: Boolean = true,
+    val enableClarityFilter: Boolean = true
 )
 
 /**
@@ -42,6 +45,8 @@ class SettingsDataStore(private val context: Context) {
         val CUSTOM_VIDEO_RESOLUTION = stringPreferencesKey("custom_video_resolution")
         val CUSTOM_VIDEO_BITRATE_MBPS = floatPreferencesKey("custom_video_bitrate_mbps")
         val CUSTOM_VIDEO_AUDIO_MODE = stringPreferencesKey("custom_video_audio_mode")
+        val AUTO_CROP_BLACK_BARS = booleanPreferencesKey("auto_crop_black_bars")
+        val ENABLE_CLARITY_FILTER = booleanPreferencesKey("enable_clarity_filter")
     }
 
     val settingsFlow: Flow<UserSettings> = context.obStudioDataStore.data
@@ -59,10 +64,12 @@ class SettingsDataStore(private val context: Context) {
                 preferredWhatsAppTarget = WhatsAppTarget.fromKey(prefs[Keys.PREFERRED_WHATSAPP_TARGET]),
                 customVideoConfig = CustomVideoConfig(
                     resolution = CustomVideoResolution.fromKey(prefs[Keys.CUSTOM_VIDEO_RESOLUTION]),
-                    bitrateMbps = (prefs[Keys.CUSTOM_VIDEO_BITRATE_MBPS] ?: 6.0f).coerceIn(3.0f, 8.0f),
+                    bitrateMbps = (prefs[Keys.CUSTOM_VIDEO_BITRATE_MBPS] ?: 6.0f).coerceIn(1.0f, 8.0f),
                     fps = 30,
                     audioMode = AudioMode.fromKey(prefs[Keys.CUSTOM_VIDEO_AUDIO_MODE])
-                )
+                ),
+                autoCropBlackBars = prefs[Keys.AUTO_CROP_BLACK_BARS] ?: true,
+                enableClarityFilter = prefs[Keys.ENABLE_CLARITY_FILTER] ?: true
             )
         }
 
@@ -87,8 +94,20 @@ class SettingsDataStore(private val context: Context) {
     suspend fun saveCustomVideoConfig(config: CustomVideoConfig) {
         context.obStudioDataStore.edit { prefs ->
             prefs[Keys.CUSTOM_VIDEO_RESOLUTION] = config.resolution.storageKey
-            prefs[Keys.CUSTOM_VIDEO_BITRATE_MBPS] = config.bitrateMbps.coerceIn(3.0f, 8.0f)
+            prefs[Keys.CUSTOM_VIDEO_BITRATE_MBPS] = config.bitrateMbps.coerceIn(1.0f, 8.0f)
             prefs[Keys.CUSTOM_VIDEO_AUDIO_MODE] = config.audioMode.storageKey
+        }
+    }
+
+    suspend fun saveAutoCropBlackBars(enabled: Boolean) {
+        context.obStudioDataStore.edit { prefs ->
+            prefs[Keys.AUTO_CROP_BLACK_BARS] = enabled
+        }
+    }
+
+    suspend fun saveEnableClarityFilter(enabled: Boolean) {
+        context.obStudioDataStore.edit { prefs ->
+            prefs[Keys.ENABLE_CLARITY_FILTER] = enabled
         }
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -176,6 +178,8 @@ fun ResultScreen(
                 savedPercent = savedPercent,
                 keptPercent = keptPercent,
                 formatSummary = activeOutput.formatSummary,
+                removedBlackBars = result.removedBlackBars,
+                appliedClarityFilter = result.appliedClarityFilter,
                 usedFallback = result.usedFallback
             )
 
@@ -289,6 +293,7 @@ fun ResultScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BeforeAfterComparisonCard(
     beforeResolution: String,
@@ -298,6 +303,8 @@ private fun BeforeAfterComparisonCard(
     savedPercent: Int,
     keptPercent: Int,
     formatSummary: String,
+    removedBlackBars: Boolean,
+    appliedClarityFilter: Boolean,
     usedFallback: Boolean
 ) {
     StudioCard(
@@ -375,13 +382,34 @@ private fun BeforeAfterComparisonCard(
             color = StudioTextPrimary
         )
 
-        if (usedFallback) {
-            Spacer(modifier = Modifier.height(8.dp))
-            StudioTag(
-                text = stringResource(R.string.result_fallback_used),
-                containerColor = StudioAmberSurface,
-                contentColor = StudioAmber
-            )
+        if (removedBlackBars || appliedClarityFilter || usedFallback) {
+            Spacer(modifier = Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (removedBlackBars) {
+                    StudioTag(
+                        text = stringResource(R.string.result_black_bars_removed),
+                        containerColor = StudioAccentSurface,
+                        contentColor = StudioAccent
+                    )
+                }
+                if (appliedClarityFilter) {
+                    StudioTag(
+                        text = stringResource(R.string.result_clarity_applied),
+                        containerColor = StudioAccentSurface,
+                        contentColor = StudioAccent
+                    )
+                }
+                if (usedFallback) {
+                    StudioTag(
+                        text = stringResource(R.string.result_fallback_used),
+                        containerColor = StudioAmberSurface,
+                        contentColor = StudioAmber
+                    )
+                }
+            }
         }
     }
 }

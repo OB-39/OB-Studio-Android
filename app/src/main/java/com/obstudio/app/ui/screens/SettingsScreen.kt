@@ -135,9 +135,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         SegmentedChoiceChip(
-                            label = stringResource(R.string.preset_video_anti_throttle_short),
-                            selected = settings.defaultVideoPreset == VideoPreset.STATUS_ANTI_THROTTLE,
-                            onClick = { onDefaultVideoPresetChange(VideoPreset.STATUS_ANTI_THROTTLE) },
+                            label = stringResource(R.string.preset_video_master_status_short),
+                            selected = settings.defaultVideoPreset == VideoPreset.STATUS_MASTER_HD,
+                            onClick = { onDefaultVideoPresetChange(VideoPreset.STATUS_MASTER_HD) },
                             modifier = Modifier.weight(1f)
                         )
                         SegmentedChoiceChip(

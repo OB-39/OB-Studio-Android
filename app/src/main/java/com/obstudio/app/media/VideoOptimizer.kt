@@ -13,6 +13,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Crop
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Codec
@@ -36,6 +37,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
 
 class MediaOptimizationException(message: String, cause: Throwable? = null) :
     Exception(message, cause)
@@ -44,8 +46,10 @@ class MediaOptimizationException(message: String, cause: Throwable? = null) :
  * Moteur d'optimisation vidéo basé sur AndroidX Media3 Transformer (accélération matérielle).
  *
  * Fonctionnalités :
- * - 4 presets (Statut Anti-Bridage, Full HD Pro, HD Équilibré, Personnalisé)
+ * - 4 presets (Master Statut HD, Full HD Pro, HD Équilibré, Personnalisé 1–8 Mbps)
  * - Normalisation 4K / 60 fps / HDR vers 1080p max / 30 fps constant / SDR
+ * - Suppression automatique des bandes noires (letterbox / pillarbox)
+ * - Pré-filtre GPU léger (débruitage + micro-netteté) calibré pour Statuts WhatsApp (~3,1 Mo)
  * - Préservation du ratio (vertical, horizontal, carré) ou recadrage centré 9:16
  * - Découpage automatique séquentiel en segments de 30 s ou 60 s
  * - Suivi de progression réel via Transformer.ProgressHolder + annulation propre
@@ -82,7 +86,26 @@ class VideoOptimizer(
             cacheManager.cleanupExcept()
         }
 
-        val primaryProfile = buildPrimaryProfile(request)
+        val segments = MediaGeometry.computeVideoSegments(durationMs, request.splitMode)
+        val totalSegments = segments.size
+
+        // Détection optionnelle des bandes noires avant de calculer les dimensions de sortie
+        val detectedCrop = if (request.autoCropBlackBars) {
+            onProgress(
+                OptimizationProgress(
+                    fraction = 0.01f,
+                    stageMessage = context.getString(R.string.processing_step_detecting_bars),
+                    currentSegment = 1,
+                    totalSegments = totalSegments,
+                    usedFallback = false
+                )
+            )
+            LetterboxDetector.detect(context, source.uri, durationMs)
+        } else {
+            DetectedContentCrop()
+        }
+
+        val primaryProfile = buildPrimaryProfile(request, detectedCrop)
 
         // Vérification de l'espace disque disponible avant encodage
         when (val storage = cacheManager.checkStorageForVideo(
@@ -102,8 +125,6 @@ class VideoOptimizer(
             is StorageCheckResult.Ok -> Unit
         }
 
-        val segments = MediaGeometry.computeVideoSegments(durationMs, request.splitMode)
-        val totalSegments = segments.size
         val generatedFiles = mutableListOf<File>()
         val outputs = mutableListOf<OptimizedOutputFile>()
         var anyFallbackUsed = false
@@ -111,7 +132,7 @@ class VideoOptimizer(
 
         onProgress(
             OptimizationProgress(
-                fraction = 0.02f,
+                fraction = 0.04f,
                 stageMessage = context.getString(R.string.processing_step_preparing),
                 currentSegment = 1,
                 totalSegments = totalSegments,
@@ -142,10 +163,11 @@ class VideoOptimizer(
                     segmentRange = range,
                     hasClipping = totalSegments > 1,
                     outputFile = outputFile,
-                    primaryProfile = primaryProfile
+                    primaryProfile = primaryProfile,
+                    detectedCrop = detectedCrop
                 ) { segFraction, isFallback ->
                     val globalFraction = ((index + segFraction) / totalSegments.toFloat())
-                        .coerceIn(0.02f, 0.96f)
+                        .coerceIn(0.04f, 0.96f)
                     val elapsed = SystemClock.elapsedRealtime() - startedAtMs
                     val etaMs = if (globalFraction > 0.08f && elapsed > 1_200L) {
                         ((elapsed / globalFraction) * (1f - globalFraction)).toLong()
@@ -173,7 +195,7 @@ class VideoOptimizer(
                 }
 
                 val effectiveProfile = if (usedFallbackForSegment) {
-                    buildFallbackProfile(request)
+                    buildFallbackProfile(request, detectedCrop)
                 } else {
                     primaryProfile
                 }
@@ -207,7 +229,9 @@ class VideoOptimizer(
                 source = source,
                 outputs = outputs,
                 usedFallback = anyFallbackUsed,
-                presetLabel = presetLabel(request)
+                presetLabel = presetLabel(request),
+                removedBlackBars = detectedCrop.hasMeaningfulCrop,
+                appliedClarityFilter = request.enableClarityFilter && !anyFallbackUsed
             )
         } catch (ce: CancellationException) {
             generatedFiles.forEach { runCatching { it.delete() } }
@@ -225,6 +249,7 @@ class VideoOptimizer(
         hasClipping: Boolean,
         outputFile: File,
         primaryProfile: ResolvedVideoProfile,
+        detectedCrop: DetectedContentCrop,
         onSegmentProgress: (Float, Boolean) -> Unit
     ): Boolean {
         return try {
@@ -234,6 +259,7 @@ class VideoOptimizer(
                 hasClipping = hasClipping,
                 outputFile = outputFile,
                 profile = primaryProfile,
+                detectedCrop = detectedCrop,
                 onSegmentProgress = { p -> onSegmentProgress(p, false) }
             )
             false
@@ -247,7 +273,7 @@ class VideoOptimizer(
             runCatching { outputFile.delete() }
             onSegmentProgress(0.05f, true)
 
-            val fallbackProfile = buildFallbackProfile(request)
+            val fallbackProfile = buildFallbackProfile(request, detectedCrop)
             try {
                 runSingleTransform(
                     request = request,
@@ -255,6 +281,7 @@ class VideoOptimizer(
                     hasClipping = hasClipping,
                     outputFile = outputFile,
                     profile = fallbackProfile,
+                    detectedCrop = detectedCrop,
                     onSegmentProgress = { p -> onSegmentProgress(p, true) }
                 )
                 true
@@ -275,6 +302,7 @@ class VideoOptimizer(
         hasClipping: Boolean,
         outputFile: File,
         profile: ResolvedVideoProfile,
+        detectedCrop: DetectedContentCrop,
         onSegmentProgress: (Float) -> Unit
     ) {
         withContext(Dispatchers.Main.immediate) {
@@ -355,16 +383,28 @@ class VideoOptimizer(
                     Presentation.LAYOUT_SCALE_TO_FIT
                 }
 
+                // Ordre optimal : 30 fps -> suppression bandes noires -> redimensionnement -> netteté GPU
                 val videoEffects = mutableListOf<Effect>(
                     FrameDropEffect.createDefaultFrameDropEffect(
                         MediaGeometry.TARGET_VIDEO_FPS.toFloat()
-                    ),
-                    Presentation.createForWidthAndHeight(
-                        profile.targetWidth,
-                        profile.targetHeight,
-                        layoutMode
                     )
                 )
+                if (detectedCrop.hasMeaningfulCrop) {
+                    videoEffects += Crop(
+                        detectedCrop.leftNdc,
+                        detectedCrop.rightNdc,
+                        detectedCrop.bottomNdc,
+                        detectedCrop.topNdc
+                    )
+                }
+                videoEffects += Presentation.createForWidthAndHeight(
+                    profile.targetWidth,
+                    profile.targetHeight,
+                    layoutMode
+                )
+                if (request.enableClarityFilter && !profile.isFallback) {
+                    videoEffects += StatusClarityEffect()
+                }
 
                 val audioProcessors = mutableListOf<AudioProcessor>()
                 if (!profile.removeAudio && !profile.isFallback) {
@@ -413,8 +453,7 @@ class VideoOptimizer(
             .setiFrameIntervalSeconds(profile.iFrameIntervalSeconds)
 
         if (!profile.isFallback) {
-            // H.264 High Profile (CABAC + 8x8) : CBR pour Statut Anti-Bridage afin d'éviter
-            // les dépassements de débit matériel, VBR pour les autres profils.
+            // H.264 High Profile (CABAC + 8x8) + VBR : master propre sans sur-compression
             videoSettingsBuilder
                 .setBitrateMode(profile.bitrateMode)
                 .setEncodingProfileLevel(
@@ -440,18 +479,24 @@ class VideoOptimizer(
         )
     }
 
-    private fun buildPrimaryProfile(request: VideoOptimizationRequest): ResolvedVideoProfile {
+    private fun buildPrimaryProfile(
+        request: VideoOptimizationRequest,
+        detectedCrop: DetectedContentCrop
+    ): ResolvedVideoProfile {
         val (maxShort, maxLong) = when (request.preset) {
-            VideoPreset.STATUS_ANTI_THROTTLE -> 1080 to 1920
+            VideoPreset.STATUS_MASTER_HD -> 1080 to 1920
             VideoPreset.FULL_HD_PRO -> 1080 to 1920
             VideoPreset.HD_BALANCED -> 720 to 1280
             VideoPreset.CUSTOM -> request.customConfig.resolution.shortSide to
                 request.customConfig.resolution.longSide
         }
 
+        val effectiveSrcW = (request.source.width * detectedCrop.widthFraction).roundToInt().coerceAtLeast(2)
+        val effectiveSrcH = (request.source.height * detectedCrop.heightFraction).roundToInt().coerceAtLeast(2)
+
         val (targetW, targetH) = MediaGeometry.computeTargetVideoDimensions(
-            srcWidth = request.source.width,
-            srcHeight = request.source.height,
+            srcWidth = effectiveSrcW,
+            srcHeight = effectiveSrcH,
             maxShortSide = maxShort,
             maxLongSide = maxLong,
             cropTo9By16 = request.cropTo9By16
@@ -466,22 +511,10 @@ class VideoOptimizer(
         )
 
         val audioBitrate = when (request.preset) {
-            VideoPreset.STATUS_ANTI_THROTTLE -> 128_000
+            VideoPreset.STATUS_MASTER_HD -> 160_000
             VideoPreset.FULL_HD_PRO -> 160_000
             VideoPreset.HD_BALANCED -> 128_000
             VideoPreset.CUSTOM -> 160_000
-        }
-
-        val bitrateMode = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) {
-            MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
-        } else {
-            MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
-        }
-
-        val iFrameIntervalSeconds = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) {
-            2.0f
-        } else {
-            1.0f
         }
 
         val removeAudio = request.preset == VideoPreset.CUSTOM &&
@@ -492,38 +525,38 @@ class VideoOptimizer(
             targetHeight = targetH,
             videoBitrateBps = videoBitrate,
             audioBitrateBps = audioBitrate,
-            bitrateMode = bitrateMode,
-            iFrameIntervalSeconds = iFrameIntervalSeconds,
+            bitrateMode = MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR,
+            iFrameIntervalSeconds = 1.0f,
             removeAudio = removeAudio,
             hdrMode = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
             isFallback = false
         )
     }
 
-    private fun buildFallbackProfile(request: VideoOptimizationRequest): ResolvedVideoProfile {
+    private fun buildFallbackProfile(
+        request: VideoOptimizationRequest,
+        detectedCrop: DetectedContentCrop
+    ): ResolvedVideoProfile {
+        val effectiveSrcW = (request.source.width * detectedCrop.widthFraction).roundToInt().coerceAtLeast(2)
+        val effectiveSrcH = (request.source.height * detectedCrop.heightFraction).roundToInt().coerceAtLeast(2)
+
         val (targetW, targetH) = MediaGeometry.computeTargetVideoDimensions(
-            srcWidth = request.source.width,
-            srcHeight = request.source.height,
+            srcWidth = effectiveSrcW,
+            srcHeight = effectiveSrcH,
             maxShortSide = 720,
             maxLongSide = 1280,
             cropTo9By16 = request.cropTo9By16
         )
         val removeAudio = request.preset == VideoPreset.CUSTOM &&
             request.customConfig.audioMode == AudioMode.MUTE
-        val fallbackBitrate = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) {
-            3_200_000
-        } else {
-            3_500_000
-        }
-        val fallbackGop = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) 2.0f else 1.0f
 
         return ResolvedVideoProfile(
             targetWidth = targetW,
             targetHeight = targetH,
-            videoBitrateBps = fallbackBitrate,
+            videoBitrateBps = 3_500_000,
             audioBitrateBps = 128_000,
             bitrateMode = MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR,
-            iFrameIntervalSeconds = fallbackGop,
+            iFrameIntervalSeconds = 1.0f,
             removeAudio = removeAudio,
             hdrMode = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
             isFallback = true
@@ -601,7 +634,7 @@ class VideoOptimizer(
     }
 
     private fun presetLabel(request: VideoOptimizationRequest): String = when (request.preset) {
-        VideoPreset.STATUS_ANTI_THROTTLE -> context.getString(R.string.preset_video_anti_throttle_title)
+        VideoPreset.STATUS_MASTER_HD -> context.getString(R.string.preset_video_master_status_title)
         VideoPreset.FULL_HD_PRO -> context.getString(R.string.preset_video_fhd_title)
         VideoPreset.HD_BALANCED -> context.getString(R.string.preset_video_hd_title)
         VideoPreset.CUSTOM -> context.getString(R.string.preset_video_custom_title)

@@ -40,16 +40,16 @@
     <string name="preset_recommended">Recommandé</string>
     <string name="preset_badge_chat_hd">Chat HD</string>
     <string name="preset_badge_fast">720p rapide</string>
-    <string name="preset_badge_manual">Manuel</string>
-    <string name="preset_video_anti_throttle_title">Statut Anti‑Bridage</string>
-    <string name="preset_video_anti_throttle_short">Anti‑Bridage</string>
-    <string name="preset_video_anti_throttle_desc">1080×1920 max · H.264 High · CBR 2,8–3,8 Mbps (3,8 Mbps max) · GOP 2 s · 30 fps · AAC 128 kbps · Évite le dépassement matériel et réduit la recompression des Statuts</string>
+    <string name="preset_badge_manual">1–8 Mbps</string>
+    <string name="preset_video_master_status_title">Master Statut HD</string>
+    <string name="preset_video_master_status_short">Master Statut</string>
+    <string name="preset_video_master_status_desc">1080×1920 max · VBR propre 4,5–7 Mbps (évite la double perte avant Statut ~3,1 Mo) · 30 fps · SDR · AAC 160 kbps · Pré‑filtre netteté GPU &amp; suppression des bandes noires</string>
     <string name="preset_video_fhd_title">Full HD Pro</string>
     <string name="preset_video_fhd_desc">1080×1920 max · H.264 High · VBR 4–8 Mbps (6 Mbps cible) · 30 fps · AAC 160 kbps</string>
     <string name="preset_video_hd_title">HD Équilibré</string>
     <string name="preset_video_hd_desc">720×1280 max · H.264 High · VBR 3,5 Mbps · 30 fps · AAC 128 kbps · Rapide &amp; léger</string>
     <string name="preset_video_custom_title">Personnalisé</string>
-    <string name="preset_video_custom_desc">Réglage fin de la résolution, du débit vidéo et de la piste audio</string>
+    <string name="preset_video_custom_desc">Réglage fin de la résolution, du débit vidéo (1 à 8 Mbps) et de la piste audio</string>
 
     <!-- Contrôles Personnalisé Vidéo -->
     <string name="custom_resolution_label">Résolution cible</string>
@@ -57,6 +57,7 @@
     <string name="custom_resolution_1080p">1080p (Full HD)</string>
     <string name="custom_bitrate_label">Débit vidéo cible</string>
     <string name="custom_bitrate_value">%1$.1f Mbps</string>
+    <string name="custom_bitrate_passthrough_hint">Mode test ultra‑léger (&lt; 3 Mo) : idéal pour tester si WhatsApp évite le réencodage en Statut.</string>
     <string name="custom_fps_label">Cadence constante</string>
     <string name="custom_fps_value">30 fps (optimal WhatsApp)</string>
     <string name="custom_audio_label">Piste audio</string>
@@ -71,6 +72,10 @@
 
     <!-- Options avancées Studio -->
     <string name="section_options">Options de cadrage &amp; découpe</string>
+    <string name="option_auto_crop_title">Supprimer les bandes noires</string>
+    <string name="option_auto_crop_desc">Détecte et retire les bords noirs pour concentrer tout le débit WhatsApp sur l’image utile</string>
+    <string name="option_clarity_filter_title">Netteté pré‑WhatsApp (GPU)</string>
+    <string name="option_clarity_filter_desc">Débruitage léger + micro‑accentuation pour mieux survivre au transcodeur Statut (~3,1 Mo)</string>
     <string name="option_crop_9_16_title">Recadrage vertical 9:16</string>
     <string name="option_crop_9_16_video_desc">Remplit tout l’écran du statut sans bandes noires (centré)</string>
     <string name="option_crop_9_16_photo_desc">Recadre au format plein écran 1080×1920 / 9:16</string>
@@ -85,6 +90,7 @@
     <string name="processing_title">Optimisation en cours</string>
     <string name="processing_keep_screen_note">Encodage local en cours · Gardez l’écran allumé</string>
     <string name="processing_step_analyzing">Analyse du média…</string>
+    <string name="processing_step_detecting_bars">Détection des bandes noires…</string>
     <string name="processing_step_preparing">Préparation du pipeline matériel…</string>
     <string name="processing_step_encoding_video">Encodage H.264 · 30 fps · SDR…</string>
     <string name="processing_step_encoding_segment">Segment %1$d / %2$d · Encodage H.264…</string>
@@ -106,6 +112,8 @@
     <string name="result_saved_percent">-%1$d %% économisé</string>
     <string name="result_kept_percent">%1$d %% conservé</string>
     <string name="result_format_label">Profil exporté</string>
+    <string name="result_black_bars_removed">Bandes noires retirées</string>
+    <string name="result_clarity_applied">Netteté pré‑WhatsApp</string>
     <string name="result_fallback_used">Encodé avec profil de compatibilité matérielle</string>
     <string name="action_share_whatsapp">Envoyer vers WhatsApp</string>
     <string name="action_share_whatsapp_business">WhatsApp Business</string>
@@ -123,9 +131,9 @@
     <string name="gallery_save_error">Impossible d’enregistrer dans la galerie : %1$s</string>
     <string name="gallery_permission_needed">Autorisation de stockage requise sur Android 8/9 pour enregistrer dans la galerie.</string>
 
-    <!-- Astuce HD -->
-    <string name="hd_tip_title">Astuce HD pour vos statuts</string>
-    <string name="hd_tip_body">Pour un rendu HD optimal : envoie le média dans ta discussion “Vous” en activant le bouton HD, puis transfère-le vers Mon statut.</string>
+    <!-- Astuce Statut optimal -->
+    <string name="hd_tip_title">Conseil Statut optimal</string>
+    <string name="hd_tip_body">Publie directement dans « Mon statut » (ou enregistre en galerie puis ajoute depuis Actus). Évite de passer d’abord par la discussion « Vous » : le transfert divise la vidéo par deux (ex. 1,6 Mo au lieu de 3,1 Mo). Active aussi la Qualité HD dans WhatsApp → Paramètres → Stockage et données.</string>
 
     <!-- Réglages & À propos -->
     <string name="settings_title">Réglages &amp; À propos</string>

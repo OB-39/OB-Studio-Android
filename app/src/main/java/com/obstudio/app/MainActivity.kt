@@ -175,6 +175,8 @@ private fun OBStudioAppRoot(viewModel: StudioViewModel) {
                         onImagePresetSelected = viewModel::onImagePresetSelected,
                         onCustomVideoConfigChanged = viewModel::onCustomVideoConfigChanged,
                         onCropTo9By16Changed = viewModel::onCropTo9By16Changed,
+                        onAutoCropBlackBarsChanged = viewModel::onAutoCropBlackBarsChanged,
+                        onEnableClarityFilterChanged = viewModel::onEnableClarityFilterChanged,
                         onSplitModeChanged = viewModel::onSplitModeChanged,
                         onStartOptimization = viewModel::startOptimization,
                         onOpenSettings = viewModel::openSettings,

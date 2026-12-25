@@ -22,7 +22,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.CropPortrait
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
@@ -83,6 +85,8 @@ fun StudioScreen(
     onImagePresetSelected: (ImagePreset) -> Unit,
     onCustomVideoConfigChanged: (CustomVideoConfig) -> Unit,
     onCropTo9By16Changed: (Boolean) -> Unit,
+    onAutoCropBlackBarsChanged: (Boolean) -> Unit,
+    onEnableClarityFilterChanged: (Boolean) -> Unit,
     onSplitModeChanged: (AutoSplitMode) -> Unit,
     onStartOptimization: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -249,6 +253,30 @@ fun StudioScreen(
                     }
 
                     if (media.mediaType == MediaType.VIDEO) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            color = StudioBorder
+                        )
+                        StudioSwitchRow(
+                            icon = Icons.Outlined.Crop,
+                            title = stringResource(R.string.option_auto_crop_title),
+                            description = stringResource(R.string.option_auto_crop_desc),
+                            checked = uiState.autoCropBlackBars,
+                            onCheckedChange = onAutoCropBlackBarsChanged
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            color = StudioBorder
+                        )
+                        StudioSwitchRow(
+                            icon = Icons.Outlined.AutoFixHigh,
+                            title = stringResource(R.string.option_clarity_filter_title),
+                            description = stringResource(R.string.option_clarity_filter_desc),
+                            checked = uiState.enableClarityFilter,
+                            onCheckedChange = onEnableClarityFilterChanged
+                        )
+
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 12.dp),
                             color = StudioBorder
@@ -562,5 +590,57 @@ private fun CompactImportButton(
                 maxLines = 1
             )
         }
+    }
+}
+
+@Composable
+private fun StudioSwitchRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = StudioAccent,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = StudioTextPrimary
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioTextSecondary
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = StudioObsidian,
+                checkedTrackColor = StudioAccent,
+                uncheckedThumbColor = StudioTextSecondary,
+                uncheckedTrackColor = StudioSurfaceElevated,
+                uncheckedBorderColor = StudioBorder
+            )
+        )
     }
 }

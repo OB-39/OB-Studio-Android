@@ -52,10 +52,12 @@ data class StudioUiState(
     val destination: StudioDestination = StudioDestination.STUDIO,
     val selectedMedia: MediaSourceInfo? = null,
     val isReadingMedia: Boolean = false,
-    val videoPreset: VideoPreset = VideoPreset.STATUS_ANTI_THROTTLE,
+    val videoPreset: VideoPreset = VideoPreset.STATUS_MASTER_HD,
     val imagePreset: ImagePreset = ImagePreset.STANDARD_STATUS,
     val customVideoConfig: CustomVideoConfig = CustomVideoConfig(),
     val cropTo9By16: Boolean = false,
+    val autoCropBlackBars: Boolean = true,
+    val enableClarityFilter: Boolean = true,
     val splitMode: AutoSplitMode = AutoSplitMode.OFF,
     val progress: OptimizationProgress? = null,
     val result: OptimizationResult? = null,
@@ -106,7 +108,9 @@ class StudioViewModel(
                             settings = userSettings,
                             videoPreset = userSettings.defaultVideoPreset,
                             imagePreset = userSettings.defaultImagePreset,
-                            customVideoConfig = userSettings.customVideoConfig
+                            customVideoConfig = userSettings.customVideoConfig,
+                            autoCropBlackBars = userSettings.autoCropBlackBars,
+                            enableClarityFilter = userSettings.enableClarityFilter
                         )
                     } else {
                         state.copy(settings = userSettings)
@@ -158,6 +162,8 @@ class StudioViewModel(
                         videoPreset = settings.defaultVideoPreset,
                         imagePreset = settings.defaultImagePreset,
                         customVideoConfig = settings.customVideoConfig,
+                        autoCropBlackBars = settings.autoCropBlackBars,
+                        enableClarityFilter = settings.enableClarityFilter,
                         splitMode = if (type == MediaType.VIDEO) state.splitMode else AutoSplitMode.OFF,
                         errorMessage = null
                     )
@@ -174,9 +180,17 @@ class StudioViewModel(
     }
 
     fun onVideoPresetSelected(preset: VideoPreset) {
-        _uiState.update { it.copy(videoPreset = preset) }
+        _uiState.update {
+            it.copy(
+                videoPreset = preset,
+                enableClarityFilter = if (preset == VideoPreset.STATUS_MASTER_HD) true else it.enableClarityFilter
+            )
+        }
         viewModelScope.launch {
             settingsDataStore.saveDefaultVideoPreset(preset)
+            if (preset == VideoPreset.STATUS_MASTER_HD) {
+                settingsDataStore.saveEnableClarityFilter(true)
+            }
         }
     }
 
@@ -196,6 +210,20 @@ class StudioViewModel(
 
     fun onCropTo9By16Changed(enabled: Boolean) {
         _uiState.update { it.copy(cropTo9By16 = enabled) }
+    }
+
+    fun onAutoCropBlackBarsChanged(enabled: Boolean) {
+        _uiState.update { it.copy(autoCropBlackBars = enabled) }
+        viewModelScope.launch {
+            settingsDataStore.saveAutoCropBlackBars(enabled)
+        }
+    }
+
+    fun onEnableClarityFilterChanged(enabled: Boolean) {
+        _uiState.update { it.copy(enableClarityFilter = enabled) }
+        viewModelScope.launch {
+            settingsDataStore.saveEnableClarityFilter(enabled)
+        }
     }
 
     fun onSplitModeChanged(mode: AutoSplitMode) {
@@ -230,7 +258,9 @@ class StudioViewModel(
                             preset = state.videoPreset,
                             customConfig = state.customVideoConfig,
                             cropTo9By16 = state.cropTo9By16,
-                            splitMode = state.splitMode
+                            splitMode = state.splitMode,
+                            autoCropBlackBars = state.autoCropBlackBars,
+                            enableClarityFilter = state.enableClarityFilter
                         )
                         videoOptimizer.optimize(request) { progress ->
                             _uiState.update { current ->

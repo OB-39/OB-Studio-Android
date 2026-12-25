@@ -71,10 +71,10 @@ fun VideoPresetSelector(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PresetChip(
-                    title = stringResource(R.string.preset_video_anti_throttle_title),
+                    title = stringResource(R.string.preset_video_master_status_title),
                     badge = stringResource(R.string.preset_recommended),
-                    selected = selectedPreset == VideoPreset.STATUS_ANTI_THROTTLE,
-                    onClick = { onPresetSelected(VideoPreset.STATUS_ANTI_THROTTLE) },
+                    selected = selectedPreset == VideoPreset.STATUS_MASTER_HD,
+                    onClick = { onPresetSelected(VideoPreset.STATUS_MASTER_HD) },
                     modifier = Modifier.weight(1f)
                 )
                 PresetChip(
@@ -109,7 +109,7 @@ fun VideoPresetSelector(
         Spacer(modifier = Modifier.height(10.dp))
 
         val specDescription = when (selectedPreset) {
-            VideoPreset.STATUS_ANTI_THROTTLE -> stringResource(R.string.preset_video_anti_throttle_desc)
+            VideoPreset.STATUS_MASTER_HD -> stringResource(R.string.preset_video_master_status_desc)
             VideoPreset.FULL_HD_PRO -> stringResource(R.string.preset_video_fhd_desc)
             VideoPreset.HD_BALANCED -> stringResource(R.string.preset_video_hd_desc)
             VideoPreset.CUSTOM -> stringResource(R.string.preset_video_custom_desc)
@@ -169,7 +169,7 @@ fun VideoPresetSelector(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Débit vidéo 3 à 8 Mbps
+                // Débit vidéo 1 à 8 Mbps (permet de tester un mode ultra-léger < 3 Mo)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,16 +190,25 @@ fun VideoPresetSelector(
                     value = customConfig.bitrateMbps,
                     onValueChange = { raw ->
                         val snapped = (raw * 2f).roundToInt() / 2f
-                        onCustomConfigChanged(customConfig.copy(bitrateMbps = snapped.coerceIn(3f, 8f)))
+                        onCustomConfigChanged(customConfig.copy(bitrateMbps = snapped.coerceIn(1f, 8f)))
                     },
-                    valueRange = 3f..8f,
-                    steps = 9,
+                    valueRange = 1f..8f,
+                    steps = 13,
                     colors = SliderDefaults.colors(
                         thumbColor = StudioAccent,
                         activeTrackColor = StudioAccent,
                         inactiveTrackColor = StudioBorder
                     )
                 )
+
+                if (customConfig.bitrateMbps <= 2.0f) {
+                    Text(
+                        text = stringResource(R.string.custom_bitrate_passthrough_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StudioAccent,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
 
                 // Cadence fixe 30 fps
                 Row(
