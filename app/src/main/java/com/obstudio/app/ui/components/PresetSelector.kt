@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.obstudio.app.R
 import com.obstudio.app.media.AudioMode
@@ -61,36 +62,54 @@ fun VideoPresetSelector(
         StudioSectionHeader(title = stringResource(R.string.section_preset))
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PresetChip(
-                title = stringResource(R.string.preset_video_fhd_title),
-                badge = stringResource(R.string.preset_recommended),
-                selected = selectedPreset == VideoPreset.FULL_HD_PRO,
-                onClick = { onPresetSelected(VideoPreset.FULL_HD_PRO) },
-                modifier = Modifier.weight(1f)
-            )
-            PresetChip(
-                title = stringResource(R.string.preset_video_hd_title),
-                badge = null,
-                selected = selectedPreset == VideoPreset.HD_BALANCED,
-                onClick = { onPresetSelected(VideoPreset.HD_BALANCED) },
-                modifier = Modifier.weight(1f)
-            )
-            PresetChip(
-                title = stringResource(R.string.preset_video_custom_title),
-                badge = null,
-                selected = selectedPreset == VideoPreset.CUSTOM,
-                onClick = { onPresetSelected(VideoPreset.CUSTOM) },
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PresetChip(
+                    title = stringResource(R.string.preset_video_anti_throttle_title),
+                    badge = stringResource(R.string.preset_recommended),
+                    selected = selectedPreset == VideoPreset.STATUS_ANTI_THROTTLE,
+                    onClick = { onPresetSelected(VideoPreset.STATUS_ANTI_THROTTLE) },
+                    modifier = Modifier.weight(1f)
+                )
+                PresetChip(
+                    title = stringResource(R.string.preset_video_fhd_title),
+                    badge = stringResource(R.string.preset_badge_chat_hd),
+                    selected = selectedPreset == VideoPreset.FULL_HD_PRO,
+                    onClick = { onPresetSelected(VideoPreset.FULL_HD_PRO) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PresetChip(
+                    title = stringResource(R.string.preset_video_hd_title),
+                    badge = stringResource(R.string.preset_badge_fast),
+                    selected = selectedPreset == VideoPreset.HD_BALANCED,
+                    onClick = { onPresetSelected(VideoPreset.HD_BALANCED) },
+                    modifier = Modifier.weight(1f)
+                )
+                PresetChip(
+                    title = stringResource(R.string.preset_video_custom_title),
+                    badge = stringResource(R.string.preset_badge_manual),
+                    selected = selectedPreset == VideoPreset.CUSTOM,
+                    onClick = { onPresetSelected(VideoPreset.CUSTOM) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
         val specDescription = when (selectedPreset) {
+            VideoPreset.STATUS_ANTI_THROTTLE -> stringResource(R.string.preset_video_anti_throttle_desc)
             VideoPreset.FULL_HD_PRO -> stringResource(R.string.preset_video_fhd_desc)
             VideoPreset.HD_BALANCED -> stringResource(R.string.preset_video_hd_desc)
             VideoPreset.CUSTOM -> stringResource(R.string.preset_video_custom_desc)
@@ -321,7 +340,8 @@ fun PresetChip(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) StudioAccent else StudioTextPrimary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(3.dp))
             if (badge != null) {
@@ -329,14 +349,16 @@ fun PresetChip(
                     text = badge.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) StudioTextPrimary else StudioTextMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             } else {
                 Text(
                     text = if (selected) stringResource(R.string.preset_active_state).uppercase() else " ",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) StudioTextPrimary else StudioTextMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -380,7 +402,8 @@ fun SegmentedChoiceChip(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) StudioAccent else StudioTextSecondary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -44,7 +44,7 @@ class MediaOptimizationException(message: String, cause: Throwable? = null) :
  * Moteur d'optimisation vidéo basé sur AndroidX Media3 Transformer (accélération matérielle).
  *
  * Fonctionnalités :
- * - 3 presets (Full HD Pro, HD Équilibré, Personnalisé)
+ * - 4 presets (Statut Anti-Bridage, Full HD Pro, HD Équilibré, Personnalisé)
  * - Normalisation 4K / 60 fps / HDR vers 1080p max / 30 fps constant / SDR
  * - Préservation du ratio (vertical, horizontal, carré) ou recadrage centré 9:16
  * - Découpage automatique séquentiel en segments de 30 s ou 60 s
@@ -63,6 +63,8 @@ class VideoOptimizer(
         val targetHeight: Int,
         val videoBitrateBps: Int,
         val audioBitrateBps: Int,
+        val bitrateMode: Int,
+        val iFrameIntervalSeconds: Float,
         val removeAudio: Boolean,
         val hdrMode: Int,
         val isFallback: Boolean
@@ -408,12 +410,13 @@ class VideoOptimizer(
     private fun buildEncoderFactory(profile: ResolvedVideoProfile): Codec.EncoderFactory {
         val videoSettingsBuilder = VideoEncoderSettings.Builder()
             .setBitrate(profile.videoBitrateBps)
-            .setiFrameIntervalSeconds(1.0f)
+            .setiFrameIntervalSeconds(profile.iFrameIntervalSeconds)
 
         if (!profile.isFallback) {
-            // H.264 High Profile (CABAC + 8x8) + VBR : netteté nettement supérieure à débit égal
+            // H.264 High Profile (CABAC + 8x8) : CBR pour Statut Anti-Bridage afin d'éviter
+            // les dépassements de débit matériel, VBR pour les autres profils.
             videoSettingsBuilder
-                .setBitrateMode(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
+                .setBitrateMode(profile.bitrateMode)
                 .setEncodingProfileLevel(
                     MediaCodecInfo.CodecProfileLevel.AVCProfileHigh,
                     MediaCodecInfo.CodecProfileLevel.AVCLevel41
@@ -439,6 +442,7 @@ class VideoOptimizer(
 
     private fun buildPrimaryProfile(request: VideoOptimizationRequest): ResolvedVideoProfile {
         val (maxShort, maxLong) = when (request.preset) {
+            VideoPreset.STATUS_ANTI_THROTTLE -> 1080 to 1920
             VideoPreset.FULL_HD_PRO -> 1080 to 1920
             VideoPreset.HD_BALANCED -> 720 to 1280
             VideoPreset.CUSTOM -> request.customConfig.resolution.shortSide to
@@ -462,9 +466,22 @@ class VideoOptimizer(
         )
 
         val audioBitrate = when (request.preset) {
+            VideoPreset.STATUS_ANTI_THROTTLE -> 128_000
             VideoPreset.FULL_HD_PRO -> 160_000
             VideoPreset.HD_BALANCED -> 128_000
             VideoPreset.CUSTOM -> 160_000
+        }
+
+        val bitrateMode = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) {
+            MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
+        } else {
+            MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
+        }
+
+        val iFrameIntervalSeconds = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) {
+            2.0f
+        } else {
+            1.0f
         }
 
         val removeAudio = request.preset == VideoPreset.CUSTOM &&
@@ -475,6 +492,8 @@ class VideoOptimizer(
             targetHeight = targetH,
             videoBitrateBps = videoBitrate,
             audioBitrateBps = audioBitrate,
+            bitrateMode = bitrateMode,
+            iFrameIntervalSeconds = iFrameIntervalSeconds,
             removeAudio = removeAudio,
             hdrMode = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
             isFallback = false
@@ -491,12 +510,20 @@ class VideoOptimizer(
         )
         val removeAudio = request.preset == VideoPreset.CUSTOM &&
             request.customConfig.audioMode == AudioMode.MUTE
+        val fallbackBitrate = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) {
+            3_200_000
+        } else {
+            3_500_000
+        }
+        val fallbackGop = if (request.preset == VideoPreset.STATUS_ANTI_THROTTLE) 2.0f else 1.0f
 
         return ResolvedVideoProfile(
             targetWidth = targetW,
             targetHeight = targetH,
-            videoBitrateBps = 3_500_000,
+            videoBitrateBps = fallbackBitrate,
             audioBitrateBps = 128_000,
+            bitrateMode = MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR,
+            iFrameIntervalSeconds = fallbackGop,
             removeAudio = removeAudio,
             hdrMode = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
             isFallback = true
@@ -554,7 +581,11 @@ class VideoOptimizer(
         } else {
             profile.videoBitrateBps / 1_000_000f
         }
-        val codecLabel = if (profile.isFallback) "H.264" else "H.264 High"
+        val codecLabel = when {
+            profile.isFallback -> "H.264"
+            profile.bitrateMode == MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR -> "H.264 High · CBR"
+            else -> "H.264 High · VBR"
+        }
         val audioPart = if (profile.removeAudio) {
             "Muet"
         } else {
@@ -570,6 +601,7 @@ class VideoOptimizer(
     }
 
     private fun presetLabel(request: VideoOptimizationRequest): String = when (request.preset) {
+        VideoPreset.STATUS_ANTI_THROTTLE -> context.getString(R.string.preset_video_anti_throttle_title)
         VideoPreset.FULL_HD_PRO -> context.getString(R.string.preset_video_fhd_title)
         VideoPreset.HD_BALANCED -> context.getString(R.string.preset_video_hd_title)
         VideoPreset.CUSTOM -> context.getString(R.string.preset_video_custom_title)

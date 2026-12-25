@@ -52,7 +52,7 @@ data class StudioUiState(
     val destination: StudioDestination = StudioDestination.STUDIO,
     val selectedMedia: MediaSourceInfo? = null,
     val isReadingMedia: Boolean = false,
-    val videoPreset: VideoPreset = VideoPreset.FULL_HD_PRO,
+    val videoPreset: VideoPreset = VideoPreset.STATUS_ANTI_THROTTLE,
     val imagePreset: ImagePreset = ImagePreset.STANDARD_STATUS,
     val customVideoConfig: CustomVideoConfig = CustomVideoConfig(),
     val cropTo9By16: Boolean = false,

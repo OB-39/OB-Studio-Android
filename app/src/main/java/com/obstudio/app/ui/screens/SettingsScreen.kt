@@ -126,28 +126,44 @@ fun SettingsScreen(
                     color = StudioTextPrimary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SegmentedChoiceChip(
-                        label = stringResource(R.string.preset_video_fhd_title),
-                        selected = settings.defaultVideoPreset == VideoPreset.FULL_HD_PRO,
-                        onClick = { onDefaultVideoPresetChange(VideoPreset.FULL_HD_PRO) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SegmentedChoiceChip(
-                        label = stringResource(R.string.preset_video_hd_title),
-                        selected = settings.defaultVideoPreset == VideoPreset.HD_BALANCED,
-                        onClick = { onDefaultVideoPresetChange(VideoPreset.HD_BALANCED) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SegmentedChoiceChip(
-                        label = stringResource(R.string.preset_video_custom_title),
-                        selected = settings.defaultVideoPreset == VideoPreset.CUSTOM,
-                        onClick = { onDefaultVideoPresetChange(VideoPreset.CUSTOM) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SegmentedChoiceChip(
+                            label = stringResource(R.string.preset_video_anti_throttle_short),
+                            selected = settings.defaultVideoPreset == VideoPreset.STATUS_ANTI_THROTTLE,
+                            onClick = { onDefaultVideoPresetChange(VideoPreset.STATUS_ANTI_THROTTLE) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SegmentedChoiceChip(
+                            label = stringResource(R.string.preset_video_fhd_title),
+                            selected = settings.defaultVideoPreset == VideoPreset.FULL_HD_PRO,
+                            onClick = { onDefaultVideoPresetChange(VideoPreset.FULL_HD_PRO) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SegmentedChoiceChip(
+                            label = stringResource(R.string.preset_video_hd_title),
+                            selected = settings.defaultVideoPreset == VideoPreset.HD_BALANCED,
+                            onClick = { onDefaultVideoPresetChange(VideoPreset.HD_BALANCED) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SegmentedChoiceChip(
+                            label = stringResource(R.string.preset_video_custom_title),
+                            selected = settings.defaultVideoPreset == VideoPreset.CUSTOM,
+                            onClick = { onDefaultVideoPresetChange(VideoPreset.CUSTOM) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
 
                 HorizontalDivider(

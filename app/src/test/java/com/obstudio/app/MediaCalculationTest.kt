@@ -122,6 +122,52 @@ class MediaCalculationTest {
     }
 
     @Test
+    fun `status anti-throttle preset caps bitrate tightly between 2_8 and 3_8 Mbps`() {
+        val vertical1080 = MediaGeometry.computeAdaptiveVideoBitrateBps(
+            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+            targetWidth = 1080,
+            targetHeight = 1920,
+            sourceFps = 30f,
+            customConfig = CustomVideoConfig()
+        )
+        assertEquals(3_800_000, vertical1080)
+
+        // Même en 60 fps source, aucun boost au-delà de 3,8 Mbps
+        val highFps1080 = MediaGeometry.computeAdaptiveVideoBitrateBps(
+            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+            targetWidth = 1080,
+            targetHeight = 1920,
+            sourceFps = 60f,
+            customConfig = CustomVideoConfig()
+        )
+        assertEquals(3_800_000, highFps1080)
+
+        // Vidéo 1080x1440 -> ~3,47 Mbps (divise le débit par ~2 par rapport aux 7,3 Mbps observés)
+        val fourByThree = MediaGeometry.computeAdaptiveVideoBitrateBps(
+            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+            targetWidth = 1080,
+            targetHeight = 1440,
+            sourceFps = 30f,
+            customConfig = CustomVideoConfig()
+        )
+        assertEquals(3_467_500, fourByThree)
+        assertTrue(fourByThree in 2_800_000..3_800_000)
+
+        val hd720 = MediaGeometry.computeAdaptiveVideoBitrateBps(
+            preset = VideoPreset.STATUS_ANTI_THROTTLE,
+            targetWidth = 720,
+            targetHeight = 1280,
+            sourceFps = 30f,
+            customConfig = CustomVideoConfig()
+        )
+        assertTrue(hd720 in 2_800_000..3_200_000)
+
+        assertEquals(VideoPreset.STATUS_ANTI_THROTTLE, VideoPreset.fromKey("status_anti_throttle"))
+        assertEquals(VideoPreset.STATUS_ANTI_THROTTLE, VideoPreset.fromKey(null))
+        assertEquals(VideoPreset.FULL_HD_PRO, VideoPreset.fromKey("full_hd_pro"))
+    }
+
+    @Test
     fun `auto split generates clean sequential segments without tiny orphan tails`() {
         val segments95s = MediaGeometry.computeVideoSegments(95_000L, AutoSplitMode.SECONDS_30)
         assertEquals(4, segments95s.size)

@@ -14,13 +14,14 @@ enum class MediaType {
 }
 
 enum class VideoPreset(val storageKey: String) {
+    STATUS_ANTI_THROTTLE("status_anti_throttle"),
     FULL_HD_PRO("full_hd_pro"),
     HD_BALANCED("hd_balanced"),
     CUSTOM("custom");
 
     companion object {
         fun fromKey(key: String?): VideoPreset =
-            entries.firstOrNull { it.storageKey == key } ?: FULL_HD_PRO
+            entries.firstOrNull { it.storageKey == key } ?: STATUS_ANTI_THROTTLE
     }
 }
 
@@ -244,6 +245,8 @@ object MediaGeometry {
 
     /**
      * Calcule un débit vidéo cible en bits/s adapté au preset et à la surface en pixels.
+     * - Statut Anti-Bridage : 2,8 à 3,8 Mbps strictement plafonnés (3,8 Mbps sur 1080×1920,
+     *   ~3,5 Mbps sur 1080×1440) pour minimiser la recompression des Statuts WhatsApp.
      * - Full HD Pro : 4 à 8 Mbps adaptés au contenu (6 Mbps cible sur 1080×1920).
      * - HD Équilibré : 3,5 Mbps.
      * - Personnalisé : 3 à 8 Mbps choisis par l'utilisateur.
@@ -256,6 +259,14 @@ object MediaGeometry {
         customConfig: CustomVideoConfig
     ): Int {
         return when (preset) {
+            VideoPreset.STATUS_ANTI_THROTTLE -> {
+                val referencePixels = 1080.0 * 1920.0
+                val actualPixels = (targetWidth.toLong() * targetHeight.toLong()).toDouble()
+                val areaRatio = (actualPixels / referencePixels).coerceIn(0.45, 1.0)
+                // Pas de boost 60 fps : rester strictement sous le seuil de bridage des Statuts
+                val rawBps = (3_800_000.0 * (0.65 + 0.35 * areaRatio)).roundToInt()
+                rawBps.coerceIn(2_800_000, 3_800_000)
+            }
             VideoPreset.FULL_HD_PRO -> {
                 val referencePixels = 1080.0 * 1920.0
                 val actualPixels = (targetWidth.toLong() * targetHeight.toLong()).toDouble()

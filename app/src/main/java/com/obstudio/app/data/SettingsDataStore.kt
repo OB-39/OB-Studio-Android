@@ -24,7 +24,7 @@ private val Context.obStudioDataStore: DataStore<Preferences> by preferencesData
 )
 
 data class UserSettings(
-    val defaultVideoPreset: VideoPreset = VideoPreset.FULL_HD_PRO,
+    val defaultVideoPreset: VideoPreset = VideoPreset.STATUS_ANTI_THROTTLE,
     val defaultImagePreset: ImagePreset = ImagePreset.STANDARD_STATUS,
     val preferredWhatsAppTarget: WhatsAppTarget = WhatsAppTarget.AUTO,
     val customVideoConfig: CustomVideoConfig = CustomVideoConfig()

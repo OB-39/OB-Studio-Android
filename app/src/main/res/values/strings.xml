@@ -38,10 +38,16 @@
     <!-- Presets Vidéo -->
     <string name="section_preset">Préréglage d’optimisation</string>
     <string name="preset_recommended">Recommandé</string>
+    <string name="preset_badge_chat_hd">Chat HD</string>
+    <string name="preset_badge_fast">720p rapide</string>
+    <string name="preset_badge_manual">Manuel</string>
+    <string name="preset_video_anti_throttle_title">Statut Anti‑Bridage</string>
+    <string name="preset_video_anti_throttle_short">Anti‑Bridage</string>
+    <string name="preset_video_anti_throttle_desc">1080×1920 max · H.264 High · CBR 2,8–3,8 Mbps (3,8 Mbps max) · GOP 2 s · 30 fps · AAC 128 kbps · Évite le dépassement matériel et réduit la recompression des Statuts</string>
     <string name="preset_video_fhd_title">Full HD Pro</string>
-    <string name="preset_video_fhd_desc">1080×1920 max · H.264 · 30 fps · 4–8 Mbps (6 Mbps cible) · AAC 160 kbps</string>
+    <string name="preset_video_fhd_desc">1080×1920 max · H.264 High · VBR 4–8 Mbps (6 Mbps cible) · 30 fps · AAC 160 kbps</string>
     <string name="preset_video_hd_title">HD Équilibré</string>
-    <string name="preset_video_hd_desc">720×1280 max · H.264 · 30 fps · 3,5 Mbps · AAC 128 kbps · Rapide &amp; léger</string>
+    <string name="preset_video_hd_desc">720×1280 max · H.264 High · VBR 3,5 Mbps · 30 fps · AAC 128 kbps · Rapide &amp; léger</string>
     <string name="preset_video_custom_title">Personnalisé</string>
     <string name="preset_video_custom_desc">Réglage fin de la résolution, du débit vidéo et de la piste audio</string>
 
