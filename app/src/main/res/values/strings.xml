@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identité -->
+    <string name="app_name">OB Studio</string>
+    <string name="badge_offline_adfree">100 % hors ligne · Sans pub</string>
+    <string name="cd_settings">Ouvrir les réglages</string>
+    <string name="cd_back">Retour</string>
+    <string name="cd_media_preview">Aperçu du média sélectionné</string>
+    <string name="cd_result_preview">Aperçu du média optimisé</string>
+
+    <!-- Écran d'accueil (Studio) -->
+    <string name="studio_import_title">Importer un média</string>
+    <string name="studio_import_subtitle">Traitement matériel local pour des statuts WhatsApp nets en Full HD / HD.</string>
+    <string name="action_pick_video">Choisir une vidéo</string>
+    <string name="action_pick_photo">Choisir une photo</string>
+    <string name="action_change_media">Changer</string>
+    <string name="action_optimize">Optimiser</string>
+    <string name="action_optimize_video">Optimiser la vidéo</string>
+    <string name="action_optimize_photo">Optimiser la photo</string>
+
+    <!-- Badges d'analyse média -->
+    <string name="media_type_video">VIDÉO</string>
+    <string name="media_type_photo">PHOTO</string>
+    <string name="tag_4k_downscale">4K → 1080p</string>
+    <string name="tag_60fps_norm">60 fps → 30 fps</string>
+    <string name="tag_hdr_norm">HDR → SDR</string>
+    <string name="tag_high_mp">Haute déf.</string>
+    <string name="label_resolution">Résolution</string>
+    <string name="label_size">Taille</string>
+    <string name="label_duration">Durée</string>
+    <string name="label_fps">Cadence</string>
+    <string name="label_ratio">Format</string>
+    <string name="label_definition">Définition</string>
+    <string name="preset_active_state">Actif</string>
+    <string name="import_video_subtitle">4K / 60 fps / HDR → 1080p · 30 fps · H.264 SDR</string>
+    <string name="import_photo_subtitle">50 MP / 108 MP → sRGB · EXIF corrigé · Sans GPS</string>
+
+    <!-- Presets Vidéo -->
+    <string name="section_preset">Préréglage d’optimisation</string>
+    <string name="preset_recommended">Recommandé</string>
+    <string name="preset_video_fhd_title">Full HD Pro</string>
+    <string name="preset_video_fhd_desc">1080×1920 max · H.264 · 30 fps · 4–8 Mbps (6 Mbps cible) · AAC 160 kbps</string>
+    <string name="preset_video_hd_title">HD Équilibré</string>
+    <string name="preset_video_hd_desc">720×1280 max · H.264 · 30 fps · 3,5 Mbps · AAC 128 kbps · Rapide &amp; léger</string>
+    <string name="preset_video_custom_title">Personnalisé</string>
+    <string name="preset_video_custom_desc">Réglage fin de la résolution, du débit vidéo et de la piste audio</string>
+
+    <!-- Contrôles Personnalisé Vidéo -->
+    <string name="custom_resolution_label">Résolution cible</string>
+    <string name="custom_resolution_720p">720p (HD)</string>
+    <string name="custom_resolution_1080p">1080p (Full HD)</string>
+    <string name="custom_bitrate_label">Débit vidéo cible</string>
+    <string name="custom_bitrate_value">%1$.1f Mbps</string>
+    <string name="custom_fps_label">Cadence constante</string>
+    <string name="custom_fps_value">30 fps (optimal WhatsApp)</string>
+    <string name="custom_audio_label">Piste audio</string>
+    <string name="custom_audio_keep">Garder l’audio</string>
+    <string name="custom_audio_mute">Muet (sans son)</string>
+
+    <!-- Presets Photo -->
+    <string name="preset_image_standard_title">Standard Statut</string>
+    <string name="preset_image_standard_desc">Grand côté 1600 px (ou 1080×1920) · JPEG 92 % · sRGB · Sans GPS</string>
+    <string name="preset_image_hd_title">HD WhatsApp</string>
+    <string name="preset_image_hd_desc">Grand côté 2560 px · JPEG 94 % · sRGB · Poids cible &lt; 5 Mo</string>
+
+    <!-- Options avancées Studio -->
+    <string name="section_options">Options de cadrage &amp; découpe</string>
+    <string name="option_crop_9_16_title">Recadrage vertical 9:16</string>
+    <string name="option_crop_9_16_video_desc">Remplit tout l’écran du statut sans bandes noires (centré)</string>
+    <string name="option_crop_9_16_photo_desc">Recadre au format plein écran 1080×1920 / 9:16</string>
+    <string name="option_split_title">Découpage automatique</string>
+    <string name="option_split_off">Désactivé</string>
+    <string name="option_split_30s">30 s</string>
+    <string name="option_split_60s">60 s</string>
+    <string name="option_split_preview">%1$d segments générés automatiquement</string>
+    <string name="option_split_not_needed">Vidéo plus courte que la durée choisie (1 seul fichier)</string>
+
+    <!-- État de traitement -->
+    <string name="processing_title">Optimisation en cours</string>
+    <string name="processing_keep_screen_note">Encodage local en cours · Gardez l’écran allumé</string>
+    <string name="processing_step_analyzing">Analyse du média…</string>
+    <string name="processing_step_preparing">Préparation du pipeline matériel…</string>
+    <string name="processing_step_encoding_video">Encodage H.264 · 30 fps · SDR…</string>
+    <string name="processing_step_encoding_segment">Segment %1$d / %2$d · Encodage H.264…</string>
+    <string name="processing_step_fallback">Mode compatibilité matérielle activé…</string>
+    <string name="processing_step_decoding_image">Décodage optimisé &amp; correction EXIF…</string>
+    <string name="processing_step_color_image">Conversion sRGB &amp; redimensionnement…</string>
+    <string name="processing_step_compressing_image">Compression JPEG &amp; nettoyage GPS…</string>
+    <string name="processing_step_finalizing">Vérification et finalisation…</string>
+    <string name="processing_eta">Temps restant estimé : %1$s</string>
+    <string name="processing_eta_calculating">Calcul du temps restant…</string>
+    <string name="action_cancel">Annuler</string>
+
+    <!-- Écran de résultat -->
+    <string name="result_title">Prêt pour WhatsApp</string>
+    <string name="result_segments_title">Segments générés (%1$d)</string>
+    <string name="result_segment_chip">Partie %1$d</string>
+    <string name="result_before">AVANT</string>
+    <string name="result_after">APRÈS</string>
+    <string name="result_saved_percent">-%1$d %% économisé</string>
+    <string name="result_kept_percent">%1$d %% conservé</string>
+    <string name="result_format_label">Profil exporté</string>
+    <string name="result_fallback_used">Encodé avec profil de compatibilité matérielle</string>
+    <string name="action_share_whatsapp">Envoyer vers WhatsApp</string>
+    <string name="action_share_whatsapp_business">WhatsApp Business</string>
+    <string name="action_share_whatsapp_all">Envoyer les %1$d parties sur WhatsApp</string>
+    <string name="action_share_other">Partager ailleurs</string>
+    <string name="action_save_gallery">Enregistrer</string>
+    <string name="action_saved_gallery">Enregistré ✓</string>
+    <string name="action_new_media">Nouveau média</string>
+    <string name="share_chooser_title">Partager via…</string>
+    <string name="whatsapp_not_installed">WhatsApp n’est pas installé sur cet appareil.</string>
+    <string name="whatsapp_business_not_installed">WhatsApp Business n’est pas installé sur cet appareil.</string>
+    <string name="whatsapp_badge_not_installed">Non installé</string>
+    <string name="gallery_saved_success">Enregistré dans l’album OB Studio.</string>
+    <string name="gallery_saved_multiple_success">%1$d fichiers enregistrés dans l’album OB Studio.</string>
+    <string name="gallery_save_error">Impossible d’enregistrer dans la galerie : %1$s</string>
+    <string name="gallery_permission_needed">Autorisation de stockage requise sur Android 8/9 pour enregistrer dans la galerie.</string>
+
+    <!-- Astuce HD -->
+    <string name="hd_tip_title">Astuce HD pour vos statuts</string>
+    <string name="hd_tip_body">Pour un rendu HD optimal : envoie le média dans ta discussion “Vous” en activant le bouton HD, puis transfère-le vers Mon statut.</string>
+
+    <!-- Réglages & À propos -->
+    <string name="settings_title">Réglages &amp; À propos</string>
+    <string name="settings_section_defaults">Préférences par défaut</string>
+    <string name="settings_default_video_preset">Préréglage vidéo par défaut</string>
+    <string name="settings_default_image_preset">Préréglage photo par défaut</string>
+    <string name="settings_default_whatsapp">Cible WhatsApp préférée</string>
+    <string name="target_whatsapp">WhatsApp</string>
+    <string name="target_whatsapp_business">WhatsApp Business</string>
+    <string name="target_auto">Automatique (les deux)</string>
+    <string name="settings_section_storage">Stockage temporaire</string>
+    <string name="settings_cache_label">Cache local OB Studio</string>
+    <string name="settings_cache_value">%1$s utilisés</string>
+    <string name="action_clear_cache">Vider le cache OB Studio</string>
+    <string name="cache_cleared_message">Cache OB Studio vidé (%1$s libérés).</string>
+    <string name="cache_already_empty">Le cache OB Studio est déjà vide.</string>
+    <string name="settings_section_about">À propos</string>
+    <string name="settings_version_label">Version de l’application</string>
+    <string name="settings_privacy_title">Confidentialité absolue</string>
+    <string name="settings_privacy_desc">OB Studio fonctionne 100 % hors ligne sur votre appareil. Aucune donnée, photo ou vidéo n’est envoyée sur un serveur. Zéro publicité, zéro traceur, métadonnées GPS supprimées automatiquement sur les photos.</string>
+    <string name="settings_engine_info">Moteur vidéo : AndroidX Media3 Transformer (accélération matérielle) · Moteur photo : sRGB + EXIF natif</string>
+
+    <!-- Messages d'erreur -->
+    <string name="error_title">Échec du traitement</string>
+    <string name="error_read_media">Impossible de lire ce fichier média. Vérifiez qu’il est disponible localement.</string>
+    <string name="error_insufficient_storage">Espace disque insuffisant (%1$s libres, au moins %2$s requis). Libérez de l’espace ou videz le cache.</string>
+    <string name="error_video_unsupported">Format vidéo non pris en charge par l’encodeur matériel de cet appareil.</string>
+    <string name="error_video_encoder_failed">L’encodeur vidéo matériel a refusé ce profil même après repli automatique. Essayez le preset HD Équilibré.</string>
+    <string name="error_video_io">Erreur de lecture ou d’écriture du fichier vidéo.</string>
+    <string name="error_video_generic">Erreur lors de l’optimisation vidéo : %1$s</string>
+    <string name="error_image_decode">Impossible de décoder cette image (format non supporté ou fichier corrompu).</string>
+    <string name="error_image_oom">Mémoire insuffisante pour traiter cette image très haute définition. Réessayez après avoir fermé d’autres applications.</string>
+    <string name="error_image_generic">Erreur lors de l’optimisation photo : %1$s</string>
+    <string name="error_cancelled">Optimisation annulée.</string>
+    <string name="action_dismiss">Fermer</string>
+    <string name="action_retry">Réessayer</string>
+</resources>
